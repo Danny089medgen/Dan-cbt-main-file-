@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Danny CBT on Bio 151</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f0f2f5; color: #333; }
+        h1 { text-align: center; color: #1a73e8; }
+        #timer { text-align: center; font-size: 28px; font-weight: bold; margin: 20px 0; color: #d32f2f; display: none; }
+        #userInfo, #topicSelection, #quizContainer, #result, #leaderboard { max-width: 800px; margin: 0 auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        input, select { padding: 10px; font-size: 16px; width: 100%; margin: 10px 0; box-sizing: border-box; }
+        button { padding: 14px; background-color: #1a73e8; color: white; border: none; border-radius: 6px; font-size: 18px; cursor: pointer; width: 100%; margin-top: 20px; }
+        button:hover { background-color: #1557b0; }
+        .question-page { display: none; }
+        .question-page.active { display: block; }
+        .question h3 { margin: 0 0 12px 0; color: #202124; }
+        label { display: block; margin: 8px 0; cursor: pointer; }
+        .navigation { display: flex; justify-content: space-between; margin-top: 30px; }
+        .nav-btn:disabled { background-color: #aaa; cursor: not-allowed; }
+        #submitBtn { background-color: #4CAF50; display: none; }
+        #submitBtn:hover { background-color: #45a049; }
+        .correction { margin-bottom: 20px; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        .correct { color: green; font-weight: bold; }
+        .incorrect { color: red; font-weight: bold; }
+        #leaderboard { display: none; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f1f3f4; }
+        tr:nth-child(even) { background-color: #fafafa; }
+        .pass { color: green; font-weight: bold; }
+        .fail { color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>Danny CBT on Bio 151</h1>
+    <div id="timer">Time Remaining: 03:30</div>
+
+    <div id="mainPage">
+        <div id="userInfo">
+            <label for="nameInput">Enter your name:</label>
+            <input type="text" id="nameInput" placeholder="Your full name" required>
+            <label for="matricInput">Enter your matric number:</label>
+            <input type="text" id="matricInput" placeholder="Your matric number" required>
+        </div>
+
+        <div id="topicSelection">
+            <label for="topicSelect">Select Topic/Chapter:</label>
+            <select id="topicSelect">
+                <option value="">-- Choose a topic --</option>
+                <option value="1">Chapter 1: Genetics Fundamental Science</option>
+                <option value="2">Chapter 2: Medical Genetics Introduction</option>
+                <option value="3">Chapter 3: Population Genetics</option>
+                <option value="4">Chapter 4: Clinical Cytogenetics</option>
+                <option value="5">Chapter 5: Inheritance</option>
+                <option value="6">Chapter 6: Chromosomal Abnormalities</option>
+                <option value="7">Chapter 7: Linkage & Recombination</option>
+                <option value="8">Chapter 8: Cancer Genetics</option>
+                <option value="9">Chapter 9: Model Organisms Life Cycles</option>
+                <option value="10">Chapter 10: Sex Determination</option>
+            </select>
+            <button id="startQuizBtn">Start Quiz (3.5 min)</button>
+        </div>
+
+        <button id="viewLeaderboardBtn">View Leaderboard (Top Scorers)</button>
+    </div>
+
+    <div id="quizContainer" style="display: none;">
+        <div class="navigation">
+            <button class="nav-btn" id="prevBtn" disabled>Previous</button>
+            <button class="nav-btn" id="nextBtn">Next</button>
+        </div>
+        <button id="submitBtn">Submit Quiz</button>
+    </div>
+
+    <div id="result" style="display: none;">
+        <h2>Your Result</h2>
+        <p id="scoreText"></p>
+        <p id="feedback"></p>
+        <div id="corrections"></div>
+        <button id="backToMainBtn">Back to Main</button>
+    </div>
+
+    <div id="leaderboard">
+        <h2>Leaderboard - Top Scorers</h2>
+        <table id="leaderboardTable">
+            <thead>
+                <tr>
+                    <th>Rank</th>
+                    <th>Name</th>
+                    <th>Matric</th>
+                    <th>Topic</th>
+                    <th>Score</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody id="leaderboardBody"></tbody>
+        </table>
+        <button id="backToMainBtnLeaderboard">Back to Main</button>
+    </div>
+
+    <script>
+        const topics = {
+            1: {
+                name: "Chapter 1: Genetics Fundamental Science",
+                questions: [
+                    { q: "Who is the Father of Genetics?", o: ["a) Darwin", "b) Mendel", "c) Watson", "d) Crick"], c: "b", e: "Gregor Mendel established laws of inheritance." },
+                    { q: "Mendel studied how many traits in pea plants?", o: ["a) 5", "b) 7", "c) 9", "d) 14"], c: "b", e: "Seven contrasting traits." },
+                    { q: "What is an allele?", o: ["a) Chromosome", "b) Gene variant", "c) Phenotype", "d) Protein"], c: "b", e: "Alternative form of a gene." },
+                    { q: "Dominant trait is?", o: ["a) Hidden", "b) Expressed in heterozygote", "c) Recessive", "d) Blended"], c: "b", e: "Masks recessive in heterozygote." },
+                    { q: "F1 generation is?", o: ["a) Parental", "b) First filial", "c) Second filial", "d) Test"], c: "b", e: "Offspring of P generation." },
+                    { q: "Monohybrid F2 phenotypic ratio?", o: ["a) 1:1", "b) 3:1", "c) 9:3:3:1", "d) 1:2:1"], c: "b", e: "3 dominant : 1 recessive." },
+                    { q: "Genotype is?", o: ["a) Observable trait", "b) Genetic makeup", "c) Environment", "d) Phenotype"], c: "b", e: "Allele combination." },
+                    { q: "Homozygous dominant example?", o: ["a) Aa", "b) aa", "c) AA", "d) A"], c: "c", e: "Both alleles dominant." },
+                    { q: "Law of independent assortment?", o: ["a) Segregation", "b) Genes assort independently", "c) Dominance", "d) Unit factors"], c: "b", e: "Mendel's second law." },
+                    { q: "Pea plants ideal because?", o: ["a) Long life", "b) Self-pollinating", "c) Large", "d) Animal"], c: "b", e: "Easy control of pollination." },
+                    { q: "True-breeding is?", o: ["a) Heterozygous", "b) Homozygous", "c) Hybrid", "d) Mutant"], c: "b", e: "Produce identical offspring." },
+                    { q: "F2 genotypic ratio monohybrid?", o: ["a) 3:1", "b) 1:2:1", "c) 9:3:3:1", "d) 1:1"], c: "b", e: "1:2:1 homozygous dominant : hetero : recessive." },
+                    { q: "Segregation law means?", o: ["a) Alleles separate in gametes", "b) Blend", "c) Independent", "d) Dominance"], c: "a", e: "Alleles separate during meiosis." },
+                    { q: "Test cross determines?", o: ["a) Dominance", "b) Genotype of dominant phenotype", "c) Hybrid", "d) Self"], c: "b", e: "Cross with recessive." },
+                    { q: "Mendel's work rediscovered?", o: ["a) 1865", "b) 1900", "c) 1953", "d) 1800"], c: "b", e: "Around 1900." },
+                    { q: "Phenotype is?", o: ["a) Genetic code", "b) Observable trait", "c) Allele pair", "d) Gamete"], c: "b", e: "Expressed characteristic." },
+                    { q: "Heterozygote cross ratio?", o: ["a) 1:1", "b) 3:1", "c) 1:2:1", "d) All dominant"], c: "b", e: "3:1 phenotypic." },
+                    { q: "Genetics studies?", o: ["a) Heredity & variation", "b) Environment", "c) Cells", "d) Evolution"], c: "a", e: "Core definition." },
+                    { q: "Dihybrid cross ratio?", o: ["a) 3:1", "b) 9:3:3:1", "c) 1:1", "d) 1:2:1"], c: "b", e: "Independent assortment." },
+                    { q: "Unit factors are?", o: ["a) Chromosomes", "b) Genes", "c) Proteins", "d) Cells"], c: "b", e: "Mendel's term for genes." }
+                ]
+            },
+            2: {
+                name: "Chapter 2: Medical Genetics Introduction",
+                questions: [
+                    { q: "Medical genetics studies?", o: ["a) Genetic diseases in medicine", "b) Surgery", "c) Nutrition", "d) Exercise"], c: "a", e: "Genetic basis of disorders." },
+                    { q: "Genetic counseling provides?", o: ["a) Risk assessment", "b) Diet", "c) Exercise", "d) Career"], c: "a", e: "Inheritance risks." },
+                    { q: "Pedigree analysis traces?", o: ["a) Family inheritance patterns", "b) Trees only", "c) Weather", "d) Meals"], c: "a", e: "Generational trait transmission." },
+                    { q: "Challenge in developing countries?", o: ["a) Limited resources", "b) Too many specialists", "c) No patients", "d) Overfunding"], c: "a", e: "Diagnostic constraints." },
+                    { q: "Karyotyping used for?", o: ["a) Chromosome abnormalities", "b) BP", "c) Eye", "d) Hearing"], c: "a", e: "Visualize chromosomes." },
+                    { q: "Affected male pedigree symbol?", o: ["a) Filled square", "b) Open circle", "c) Filled circle", "d) Line"], c: "a", e: "Standard notation." },
+                    { q: "Consanguinity increases?", o: ["a) Recessive risk", "b) Dominant", "c) No risk", "d) Infectious"], c: "a", e: "Homozygous recessive chance." },
+                    { q: "Carrier testing detects?", o: ["a) Heterozygotes for recessive", "b) Full genome", "c) Sugar", "d) X-ray"], c: "a", e: "Carriers of disorders." },
+                    { q: "Garrod known for?", o: ["a) Inborn errors of metabolism", "b) Newton's laws", "c) Relativity", "d) Evolution"], c: "a", e: "Pioneered medical genetics." },
+                    { q: "Pharmacogenetics studies?", o: ["a) Genes & drug response", "b) Plants", "c) Animals", "d) Food"], c: "a", e: "Personalized medicine." },
+                    { q: "Autosomal dominant pedigree?", o: ["a) Every generation", "b) Skips", "c) Males only", "d) Females only"], c: "a", e: "Appears each generation." },
+                    { q: "Genetic heterogeneity?", o: ["a) Different genes same phenotype", "b) One gene many phenotypes", "c) No genes", "d) Environment"], c: "a", e: "Locus heterogeneity." },
+                    { q: "Newborn screening for?", o: ["a) PKU", "b) Color blindness", "c) Height", "d) Hair"], c: "a", e: "Treatable disorder." },
+                    { q: "Penetrance is?", o: ["a) % genotype showing phenotype", "b) Frequency", "c) Mutation rate", "d) Recombination"], c: "a", e: "Incomplete if not 100%." },
+                    { q: "Genetic counseling is?", o: ["a) Non-directive", "b) Directive", "c) Surgery", "d) Drugs"], c: "a", e: "Informs patient choice." },
+                    { q: "Consanguineous marriage?", o: ["a) Relatives", "b) Random", "c) Cross-cultural", "d) None"], c: "a", e: "Increases recessive risk." },
+                    { q: "Prenatal diagnosis uses?", o: ["a) Amniocentesis", "b) Weather", "c) Cooking", "d) Art"], c: "a", e: "Fetal genetic testing." },
+                    { q: "Variable expressivity?", o: ["a) Different severity same genotype", "b) No expression", "c) Always same", "d) Dominant"], c: "a", e: "Symptom variation." },
+                    { q: "Career in medical genetics?", o: ["a) Genetic counselor", "b) Chef", "c) Pilot", "d) Artist"], c: "a", e: "Counselors & geneticists." },
+                    { q: "ISCN nomenclature for?", o: ["a) Karyotype description", "b) Blood", "c) Urine", "d) X-ray"], c: "a", e: "Standard chromosome notation." }
+                ]
+            },
+            3: {
+                name: "Chapter 3: Population Genetics",
+                questions: [
+                    { q: "Hardy-Weinberg assumes?", o: ["a) No mutation, random mating", "b) Small pop", "c) Gene flow", "d) Selection"], c: "a", e: "No evolution conditions." },
+                    { q: "p + q = ?", o: ["a) 1", "b) 2", "c) 0", "d) p²"], c: "a", e: "Allele frequencies sum 1." },
+                    { q: "p² + 2pq + q² = ?", o: ["a) 1", "b) p", "c) q", "d) 0"], c: "a", e: "Genotype frequencies." },
+                    { q: "If q = 0.4, aa frequency?", o: ["a) 0.16", "b) 0.4", "c) 0.6", "d) 0.48"], c: "a", e: "q² = recessive homozygous." },
+                    { q: "Equilibrium requires?", o: ["a) Large population", "b) Small", "c) Selection", "d) Mutation"], c: "a", e: "Prevents drift." },
+                    { q: "Gene flow affects?", o: ["a) Allele frequencies", "b) Nothing", "c) Only phenotype", "d) Genotype only"], c: "a", e: "Migration changes frequencies." },
+                    { q: "Natural selection violates?", o: ["a) HW equilibrium", "b) Linkage", "c) Mutation", "d) Drift"], c: "a", e: "Changes allele frequencies." },
+                    { q: "If p = 0.7, 2pq = ?", o: ["a) 0.42", "b) 0.49", "c) 0.09", "d) 0.3"], c: "a", e: "Heterozygote frequency." },
+                    { q: "Genetic drift prominent in?", o: ["a) Small populations", "b) Large", "c) Infinite", "d) No pop"], c: "a", e: "Random allele change." },
+                    { q: "Founder effect is?", o: ["a) Type of drift", "b) Selection", "c) Flow", "d) Mutation"], c: "a", e: "Small group starts new pop." },
+                    { q: "Bottleneck effect reduces?", o: ["a) Genetic variation", "b) Increases", "c) No change", "d) Only dominant"], c: "a", e: "Population crash." },
+                    { q: "Mutation introduces?", o: ["a) New alleles", "b) Removes", "c) No change", "d) Blends"], c: "a", e: "Source of variation." },
+                    { q: "Non-random mating affects?", o: ["a) Genotype frequencies", "b) Allele", "c) Both", "d) None"], c: "a", e: "Changes HW proportions." },
+                    { q: "If aa = 0.25, q = ?", o: ["a) 0.5", "b) 0.25", "c) 0.75", "d) 1"], c: "a", e: "q = sqrt(q²)." },
+                    { q: "HW equilibrium means?", o: ["a) No evolution", "b) Evolution", "c) Mutation only", "d) Selection"], c: "a", e: "Allele frequencies stable." },
+                    { q: "Inbreeding increases?", o: ["a) Homozygosity", "b) Heterozygosity", "c) No change", "d) Alleles"], c: "a", e: "More homozygous genotypes." },
+                    { q: "Allele frequency change by selection?", o: ["a) Yes", "b) No", "c) Only drift", "d) Only mutation"], c: "a", e: "Favors advantageous alleles." },
+                    { q: "p² represents?", o: ["a) Homozygous dominant", "b) Hetero", "c) Recessive", "d) Total"], c: "a", e: "AA frequency." },
+                    { q: "Equilibrium violated by?", o: ["a) Migration", "b) Large pop", "c) Random mating", "d) No mutation"], c: "a", e: "Gene flow." },
+                    { q: "Population genetics studies?", o: ["a) Allele frequencies over time", "b) Individuals only", "c) Cells", "d) Organs"], c: "a", e: "Group-level genetics." }
+                ]
+            },
+            4: {
+                name: "Chapter 4: Clinical Cytogenetics",
+                questions: [
+                    { q: "Cytogenetics studies?", o: ["a) Chromosomes", "b) Genes only", "c) Proteins", "d) DNA sequence"], c: "a", e: "Chromosome structure/number." },
+                    { q: "Karyotype shows?", o: ["a) Chromosome arrangement", "b) Gene sequence", "c) Protein", "d) RNA"], c: "a", e: "Visual chromosome map." },
+                    { q: "Normal human karyotype?", o: ["a) 46 chromosomes", "b) 44", "c) 23", "d) 48"], c: "a", e: "22 pairs autosomes + sex." },
+                    { q: "Aneuploidy is?", o: ["a) Abnormal number", "b) Normal", "c) Structure change", "d) Gene mutation"], c: "a", e: "Extra or missing chromosomes." },
+                    { q: "Down syndrome karyotype?", o: ["a) 47,XX,+21", "b) 45,X", "c) 47,XXY", "d) 46,XX"], c: "a", e: "Trisomy 21." },
+                    { q: "Turner syndrome?", o: ["a) 45,X", "b) 47,XXY", "c) 47,XXX", "d) 46,XY"], c: "a", e: "Monosomy X." },
+                    { q: "Klinefelter syndrome?", o: ["a) 47,XXY", "b) 45,X", "c) 47,XX,+21", "d) 46,XX"], c: "a", e: "Extra X in males." },
+                    { q: "G-banding used for?", o: ["a) Chromosome identification", "b) Gene sequencing", "c) Protein", "d) RNA"], c: "a", e: "Staining patterns." },
+                    { q: "Translocation is?", o: ["a) Segment exchange", "b) Deletion", "c) Duplication", "d) Inversion"], c: "a", e: "Between chromosomes." },
+                    { q: "Robertsonian translocation?", o: ["a) Acrocentric fusion", "b) Paracentric", "c) Pericentric", "d) Insertion"], c: "a", e: "Common in Down." },
+                    { q: "FISH detects?", o: ["a) Specific DNA sequences", "b) Whole karyotype", "c) Proteins", "d) RNA"], c: "a", e: "Fluorescent probes." },
+                    { q: "Amniocentesis for?", o: ["a) Prenatal karyotyping", "b) Postnatal", "c) Adult", "d) Plant"], c: "a", e: "Fetal cells." },
+                    { q: "Cri du chat syndrome?", o: ["a) 5p deletion", "b) Trisomy", "c) Monosomy", "d) Inversion"], c: "a", e: "Cat cry syndrome." },
+                    { q: "Chromosome banding resolution?", o: ["a) 400-550 bands", "b) 1000+", "c) 100", "d) None"], c: "a", e: "Standard metaphase." },
+                    { q: "Mosaic karyotype means?", o: ["a) Mixed cell lines", "b) All same", "c) No cells", "d) Only one"], c: "a", e: "Some cells abnormal." },
+                    { q: "ISCN is?", o: ["a) International nomenclature", "b) Gene name", "c) Protein", "d) Enzyme"], c: "a", e: "Karyotype description." },
+                    { q: "Polyploidy is?", o: ["a) Extra sets", "b) One extra", "c) Missing", "d) Structure"], c: "a", e: "3n, 4n etc." },
+                    { q: "Clinical cytogenetics uses?", o: ["a) Diagnosis of syndromes", "b) Weather", "c) Cooking", "d) Art"], c: "a", e: "Abnormality detection." },
+                    { q: "Metaphase spread for?", o: ["a) Karyotyping", "b) Sequencing", "c) PCR", "d) Blot"], c: "a", e: "Chromosome visualization." },
+                    { q: "Sex chromosome aneuploidy?", o: ["a) Klinefelter/Turner", "b) Only autosomes", "c) No effect", "d) Lethal always"], c: "a", e: "Viable often." }
+                ]
+            },
+            5: {
+                name: "Chapter 5: Inheritance",
+                questions: [
+                    { q: "Mendelian inheritance follows?", o: ["a) Segregation & assortment", "b) Blending", "c) Acquired", "d) Lamarck"], c: "a", e: "Particulate inheritance." },
+                    { q: "Non-Mendelian includes?", o: ["a) Incomplete dominance", "b) Complete dominance", "c) Segregation", "d) Assortment"], c: "a", e: "Codominance, polygenic." },
+                    { q: "Codominance example?", o: ["a) ABO blood groups", "b) Flower color blend", "c) Tall/short", "d) Seed shape"], c: "a", e: "Both alleles expressed." },
+                    { q: "Incomplete dominance?", o: ["a) Pink flowers from red/white", "b) Both expressed", "c) One hidden", "d) Multiple genes"], c: "a", e: "Intermediate phenotype." },
+                    { q: "Polygenic inheritance?", o: ["a) Multiple genes for trait", "b) One gene", "c) Sex-linked", "d) Mitochondrial"], c: "a", e: "Quantitative traits like height." },
+                    { q: "Pleiotropy is?", o: ["a) One gene many traits", "b) Many genes one trait", "c) No effect", "d) Lethal"], c: "a", e: "Multiple phenotypic effects." },
+                    { q: "Epistasis?", o: ["a) Gene masks another", "b) Independent", "c) Additive", "d) Dominant"], c: "a", e: "Interaction between genes." },
+                    { q: "Lethal alleles?", o: ["a) Cause death", "b) No effect", "c) Recessive only", "d) Dominant only"], c: "a", e: "Homozygous lethal often." },
+                    { q: "Sex-linked inheritance?", o: ["a) X chromosome mostly", "b) Autosomes", "c) Y only", "d) Mitochondria"], c: "a", e: "X-linked recessive common." },
+                    { q: "Mitochondrial inheritance?", o: ["a) Maternal only", "b) Paternal", "c) Both", "d) Random"], c: "a", e: "From mother." },
+                    { q: "Anticipation in?", o: ["a) Trinucleotide repeats", "b) Mendelian", "c) Polygenic", "d) Codominance"], c: "a", e: "Worse in successive generations." },
+                    { q: "Genomic imprinting?", o: ["a) Parent-specific expression", "b) Equal", "c) No expression", "d) Mutation"], c: "a", e: "Epigenetic silencing." },
+                    { q: "Extranuclear inheritance?", o: ["a) Chloroplast/mitochondria", "b) Nucleus", "c) Both", "d) None"], c: "a", e: "Non-chromosomal." },
+                    { q: "Penetrance vs expressivity?", o: ["a) Presence vs degree", "b) Same", "c) No difference", "d) Allele only"], c: "a", e: "If trait appears vs severity." },
+                    { q: "Autosomal recessive example?", o: ["a) Cystic fibrosis", "b) Hemophilia", "c) Huntington", "d) Color blindness"], c: "a", e: "Both parents carriers." },
+                    { q: "X-linked dominant?", o: ["a) Affects females more", "b) Males more", "c) Equal", "d) No effect"], c: "a", e: "Heterozygous females affected." },
+                    { q: "Y-linked traits?", o: ["a) Father to son only", "b) Mother to son", "c) Both", "d) Females"], c: "a", e: "Holandric inheritance." },
+                    { q: "Dihybrid test cross ratio?", o: ["a) 1:1:1:1", "b) 9:3:3:1", "c) 3:1", "d) 1:2:1"], c: "a", e: "If unlinked." },
+                    { q: "Blending inheritance disproved by?", o: ["a) Mendel", "b) Darwin", "c) Lamarck", "d) Watson"], c: "a", e: "Particulate factors." },
+                    { q: "Inheritance summary?", o: ["a) Mendelian & non-Mendelian", "b) Only Mendelian", "c) Only acquired", "d) None"], c: "a", e: "Multiple patterns." }
+                ]
+            },
+            6: {
+                name: "Chapter 6: Chromosomal Abnormalities",
+                questions: [
+                    { q: "Trisomy 21 is?", o: ["a) Down syndrome", "b) Turner", "c) Klinefelter", "d) Cri du chat"], c: "a", e: "Extra chromosome 21." },
+                    { q: "Aneuploidy due to?", o: ["a) Nondisjunction", "b) Deletion", "c) Inversion", "d) Translocation"], c: "a", e: "Meiosis error." },
+                    { q: "Polyploidy common in?", o: ["a) Plants", "b) Humans", "c) Mammals", "d) Birds"], c: "a", e: "Viable in plants." },
+                    { q: "Monosomy X is?", o: ["a) Turner syndrome", "b) Down", "c) Klinefelter", "d) Edwards"], c: "a", e: "45,X karyotype." },
+                    { q: "Trisomy 18?", o: ["a) Edwards syndrome", "b) Patau", "c) Down", "d) Turner"], c: "a", e: "Severe, low survival." },
+                    { q: "Deletion example?", o: ["a) Cri du chat 5p-", "b) Trisomy", "c) Duplication", "d) Inversion"], c: "a", e: "Missing segment." },
+                    { q: "Duplication causes?", o: ["a) Extra segment", "b) Missing", "c) Reverse", "d) Exchange"], c: "a", e: "Gene dosage increase." },
+                    { q: "Inversion types?", o: ["a) Paracentric/pericentric", "b) Only one", "c) None", "d) Translocation"], c: "a", e: "Segment reversed." },
+                    { q: "Translocation balanced?", o: ["a) No loss/gain", "b) Loss", "c) Gain", "d) Deletion"], c: "a", e: "Carrier normal often." },
+                    { q: "Unbalanced translocation?", o: ["a) Partial trisomy/monosomy", "b) Normal", "c) No effect", "d) Polyploid"], c: "a", e: "Abnormal offspring." },
+                    { q: "Factors increasing abnormalities?", o: ["a) Maternal age", "b) Young age", "c) Diet", "d) Exercise"], c: "a", e: "Nondisjunction risk rises." },
+                    { q: "Spontaneous mutation from?", o: ["a) Errors in replication/meiosis", "b) External only", "c) No cause", "d) Diet"], c: "a", e: "Molecular mechanisms." },
+                    { q: "Sex chromosome aneuploidy?", o: ["a) Often viable", "b) Lethal always", "c) Rare", "d) No effect"], c: "a", e: "X inactivation helps." },
+                    { q: "Patau syndrome?", o: ["a) Trisomy 13", "b) 18", "c) 21", "d) X"], c: "a", e: "Severe malformations." },
+                    { q: "Structural change example?", o: ["a) Isochromosome", "b) Trisomy", "c) Monosomy", "d) Euploidy"], c: "a", e: "Mirror arm." },
+                    { q: "Consequences of abnormalities?", o: ["a) Syndromes & disorders", "b) Normal", "c) Tallness", "d) Intelligence"], c: "a", e: "Developmental issues." },
+                    { q: "Meiotic nondisjunction in?", o: ["a) Anaphase I/II", "b) Prophase", "c) Metaphase", "d) Telophase"], c: "a", e: "Chromosomes fail separate." },
+                    { q: "Mosaicism from?", o: ["a) Post-zygotic error", "b) Parental", "c) No error", "d) Environment"], c: "a", e: "Mitotic nondisjunction." },
+                    { q: "Euploidy is?", o: ["a) Exact multiples", "b) Extra/missing", "c) Structure", "d) Gene"], c: "a", e: "Normal sets." },
+                    { q: "Chromosomal origin summary?", o: ["a) Nondisjunction & aberrations", "b) Only mutation", "c) Diet", "d) Exercise"], c: "a", e: "Key causes." }
+                ]
+            },
+            7: {
+                name: "Chapter 7: Linkage & Recombination",
+                questions: [
+                    { q: "Linked genes are on?", o: ["a) Same chromosome", "b) Different", "c) No chromosome", "d) Mitochondria"], c: "a", e: "Inherited together." },
+                    { q: "Recombination frequency measures?", o: ["a) Distance between genes", "b) Allele frequency", "c) Mutation", "d) Drift"], c: "a", e: "Map units." },
+                    { q: "Crossing over occurs in?", o: ["a) Prophase I meiosis", "b) Mitosis", "c) Interphase", "d) Anaphase"], c: "a", e: "Chiasmata formation." },
+                    { q: "Complete linkage shows?", o: ["a) No recombinants", "b) 50% recombinants", "c) 25%", "d) 0% parental"], c: "a", e: "No crossing over." },
+                    { q: "Recombination frequency max?", o: ["a) 50%", "b) 100%", "c) 0%", "d) 75%"], c: "a", e: "Unlinked genes." },
+                    { q: "Morgan discovered?", o: ["a) Linkage in Drosophila", "b) Mendel", "c) HW", "d) DNA"], c: "a", e: "Sex linkage & crossing over." },
+                    { q: "Map unit (centimorgan)?", o: ["a) 1% recombination", "b) 10%", "c) 50%", "d) 0%"], c: "a", e: "Genetic distance." },
+                    { q: "Interference affects?", o: ["a) Crossing over rate", "b) Nothing", "c) Mutation", "d) Drift"], c: "a", e: "One crossover reduces nearby." },
+                    { q: "Three-point test cross?", o: ["a) Determines gene order", "b) Two genes", "c) One gene", "d) No cross"], c: "a", e: "Order & distances." },
+                    { q: "Double crossover?", o: ["a) Two exchanges", "b) One", "c) None", "d) Three"], c: "a", e: "Restores parental." },
+                    { q: "Cis configuration?", o: ["a) Dominant on same chromosome", "b) Opposite", "c) No linkage", "d) Unlinked"], c: "a", e: "Coupling phase." },
+                    { q: "Trans configuration?", o: ["a) Repulsion phase", "b) Coupling", "c) No", "d) Equal"], c: "a", e: "Dominants on different." },
+                    { q: "Crossing over increases?", o: ["a) Genetic variation", "b) Linkage", "c) Homozygosity", "d) Inbreeding"], c: "a", e: "Recombinants." },
+                    { q: "Physical distance correlates with?", o: ["a) Recombination frequency", "b) No correlation", "c) Allele freq", "d) Mutation"], c: "a", e: "Higher distance = higher RF." },
+                    { q: "Linked genes violate?", o: ["a) Independent assortment", "b) Segregation", "c) Dominance", "d) HW"], c: "a", e: "Mendel's second law." },
+                    { q: "Recombination in females vs males?", o: ["a) Higher in females often", "b) Same", "c) Higher males", "d) No"], c: "a", e: "Sex differences in some species." },
+                    { q: "Gene mapping uses?", o: ["a) Recombination data", "b) Only phenotype", "c) No data", "d) Environment"], c: "a", e: "Linkage maps." },
+                    { q: "Chiasma is?", o: ["a) Crossing over site", "b) Centromere", "c) Telomere", "d) Nucleus"], c: "a", e: "Visible exchange point." },
+                    { q: "Linkage discovered by?", o: ["a) Morgan", "b) Mendel", "c) Hardy", "d) Weinberg"], c: "a", e: "Fruit fly studies." },
+                    { q: "Recombination frequency 0 means?", o: ["a) Complete linkage", "b) Unlinked", "c) 50%", "d) 100%"], c: "a", e: "No crossing over." }
+                ]
+            },
+            8: {
+                name: "Chapter 8: Cancer Genetics",
+                questions: [
+                    { q: "Cancer caused by?", o: ["a) Uncontrolled cell growth", "b) Normal growth", "c) Death", "d) Shrink"], c: "a", e: "Genetic changes." },
+                    { q: "Oncogenes?", o: ["a) Promote cancer when activated", "b) Suppress", "c) Repair", "d) No role"], c: "a", e: "Gain-of-function mutations." },
+                    { q: "Tumor suppressor genes?", o: ["a) Prevent cancer", "b) Cause", "c) No effect", "d) Repair only"], c: "a", e: "Loss-of-function leads to cancer." },
+                    { q: "Proto-oncogene becomes?", o: ["a) Oncogene by mutation", "b) Suppressor", "c) Normal", "d) Dead"], c: "a", e: "Activated form." },
+                    { q: "p53 is?", o: ["a) Tumor suppressor", "b) Oncogene", "c) Repair enzyme", "d) Growth factor"], c: "a", e: "Guardian of genome." },
+                    { q: "RB gene?", o: ["a) Retinoblastoma suppressor", "b) Oncogene", "c) Viral", "d) No role"], c: "a", e: "Cell cycle control." },
+                    { q: "Two-hit hypothesis?", o: ["a) Both alleles inactivated for suppressor", "b) One hit", "c) No hit", "d) Viral"], c: "a", e: "Knudson for retinoblastoma." },
+                    { q: "BRCA1/2 genes?", o: ["a) Breast/ovarian cancer risk", "b) Lung", "c) Skin", "d) Liver"], c: "a", e: "DNA repair genes." },
+                    { q: "Viruses cause cancer by?", o: ["a) Inserting oncogenes", "b) No", "c) Killing cells", "d) Repair"], c: "a", e: "HPV, HBV etc." },
+                    { q: "Apoptosis is?", o: ["a) Programmed cell death", "b) Growth", "c) Division", "d) Mutation"], c: "a", e: "Prevents cancer." },
+                    { q: "Angiogenesis in cancer?", o: ["a) New blood vessels", "b) No vessels", "c) Death", "d) Shrink"], c: "a", e: "Tumor nutrition." },
+                    { q: "Metastasis is?", o: ["a) Spread to other sites", "b) Local", "c) Benign", "d) No spread"], c: "a", e: "Malignant feature." },
+                    { q: "Somatic mutations in?", o: ["a) Cancer cells", "b) Germline", "c) Both", "d) None"], c: "a", e: "Most cancers acquired." },
+                    { q: "Hereditary cancer syndrome example?", o: ["a) Li-Fraumeni (p53)", "b) Normal", "c) No syndrome", "d) Diet"], c: "a", e: "Inherited predisposition." },
+                    { q: "Telomerase in cancer?", o: ["a) Activated for immortality", "b) Off", "c) No role", "d) Kill"], c: "a", e: "Prevents telomere shortening." },
+                    { q: "Driver mutations?", o: ["a) Cause cancer progression", "b) Passenger", "c) No effect", "d) Repair"], c: "a", e: "Key cancer genes." },
+                    { q: "Cancer mapping uses?", o: ["a) Linkage & association", "b) No mapping", "c) Only phenotype", "d) Environment"], c: "a", e: "Disease gene location." },
+                    { q: "Proto-oncogene example?", o: ["a) RAS", "b) p53", "c) RB", "d) BRCA"], c: "a", e: "Mutated to oncogene." },
+                    { q: "Tumor suppressor example?", o: ["a) APC in colon cancer", "b) MYC", "c) RAS", "d) HER2"], c: "a", e: "Inactivated in cancer." },
+                    { q: "Cancer genetics studies?", o: ["a) Mutations leading to cancer", "b) Normal cells", "c) Plants", "d) Bacteria"], c: "a", e: "Genetic basis of neoplasia." }
+                ]
+            },
+            9: {
+                name: "Chapter 9: Life Cycle of Typical Model Organisms",
+                questions: [
+                    { q: "Model organism criteria?", o: ["a) Easy to grow, short generation", "b) Hard", "c) Large", "d) Rare"], c: "a", e: "Practical for research." },
+                    { q: "Saccharomyces cerevisiae is?", o: ["a) Yeast", "b) Fly", "c) Worm", "d) Mouse"], c: "a", e: "Budding yeast." },
+                    { q: "Drosophila melanogaster?", o: ["a) Fruit fly", "b) Yeast", "c) Mouse", "d) Plant"], c: "a", e: "Genetics pioneer." },
+                    { q: "Caenorhabditis elegans?", o: ["a) Nematode worm", "b) Fly", "c) Yeast", "d) Arabidopsis"], c: "a", e: "Transparent, fixed cells." },
+                    { q: "Arabidopsis thaliana?", o: ["a) Plant model", "b) Animal", "c) Fungus", "d) Bacteria"], c: "a", e: "Weed with small genome." },
+                    { q: "Mouse as model because?", o: ["a) Mammal, close to human", "b) Small genome", "c) Plant", "d) Fly"], c: "a", e: "Physiology similar." },
+                    { q: "Yeast life cycle?", o: ["a) Haploid/diploid phases", "b) Only haploid", "c) Only diploid", "d) No cycle"], c: "a", e: "Budding & meiosis." },
+                    { q: "Fruit fly generation time?", o: ["a) ~10 days", "b) Months", "c) Years", "d) Hours"], c: "a", e: "Short for quick studies." },
+                    { q: "C. elegans has?", o: ["a) 959 somatic cells", "b) Millions", "c) Few", "d) Variable"], c: "a", e: "Invariant cell lineage." },
+                    { q: "Arabidopsis genome sequenced?", o: ["a) First plant", "b) Last", "c) Animal", "d) Human"], c: "a", e: "2000 year." },
+                    { q: "Zebrafish model for?", o: ["a) Development & genetics", "b) Plants", "c) Yeast", "d) Worm"], c: "a", e: "Transparent embryos." },
+                    { q: "Why model organisms?", o: ["a) Conserved genes", "b) No conservation", "c) Rare", "d) Large"], c: "a", e: "Findings apply broadly." },
+                    { q: "Fruit fly eye color mutant?", o: ["a) White gene", "b) Red", "c) Green", "d) Blue"], c: "a", e: "Sex-linked discovery." },
+                    { q: "Yeast used for?", o: ["a) Cell cycle studies", "b) Development", "c) Behavior", "d) Plants"], c: "a", e: "cdc mutants." },
+                    { q: "C. elegans apoptosis?", o: ["a) Programmed cell death", "b) No death", "c) Cancer", "d) Growth"], c: "a", e: "Key discoveries." },
+                    { q: "Mouse knockout for?", o: ["a) Gene function", "b) No function", "c) Plants", "d) Yeast"], c: "a", e: "Disease models." },
+                    { q: "Drosophila larva has?", o: ["a) Imaginal discs", "b) No discs", "c) Flowers", "d) Roots"], c: "a", e: "For metamorphosis." },
+                    { q: "Model organisms life cycle?", o: ["a) Short & controllable", "b) Long", "c) Uncontrollable", "d) None"], c: "a", e: "Facilitate experiments." },
+                    { q: "Arabidopsis self-pollinating?", o: ["a) Yes", "b) No", "c) Cross only", "d) Animal"], c: "a", e: "Easy genetics." },
+                    { q: "Why fruit fly in genetics?", o: ["a) Morgan's work", "b) Mendel", "c) HW", "d) Cancer"], c: "a", e: "Linkage & sex linkage." }
+                ]
+            },
+            10: {
+                name: "Chapter 10: Sex Determination",
+                questions: [
+                    { q: "Human sex determination?", o: ["a) XX female, XY male", "b) ZW", "c) Temperature", "d) Environment"], c: "a", e: "SRY on Y." },
+                    { q: "SRY gene?", o: ["a) Testis determining", "b) Ovary", "c) No role", "d) Both"], c: "a", e: "Triggers male development." },
+                    { q: "Birds sex chromosomes?", o: ["a) ZW female, ZZ male", "b) XY", "c) XX", "d) XO"], c: "a", e: "Heterogametic female." },
+                    { q: "Temperature-dependent in?", o: ["a) Reptiles/turtles", "b) Humans", "c) Birds", "d) Flies"], c: "a", e: "Environmental sex." },
+                    { q: "Drosophila sex?", o: ["a) X:A ratio", "b) Y presence", "c) ZW", "d) Temperature"], c: "a", e: "Dose of X." },
+                    { q: "Androgen insensitivity?", o: ["a) XY female phenotype", "b) XX male", "c) Normal", "d) No sex"], c: "a", e: "Receptor defect." },
+                    { q: "XXY is?", o: ["a) Klinefelter male", "b) Turner", "c) Normal female", "d) Male fertile"], c: "a", e: "Sterile often." },
+                    { q: "XO is?", o: ["a) Turner female", "b) Klinefelter", "c) Normal", "d) Male"], c: "a", e: "45,X." },
+                    { q: "Y chromosome genes?", o: ["a) SRY, male-specific", "b) Many like X", "c) No genes", "d) All X"], c: "a", e: "Few functional." },
+                    { q: "X inactivation?", o: ["a) Barr body in females", "b) Males", "c) Both", "d) No"], c: "a", e: "Dosage compensation." },
+                    { q: "Sex chromosome content?", o: ["a) X has many genes, Y few", "b) Equal", "c) Y more", "d) No difference"], c: "a", e: "X gene-rich." },
+                    { q: "Hermaphroditism in?", o: ["a) Some fish/plants", "b) Humans normal", "c) Birds", "d) Mammals"], c: "a", e: "Both sexes." },
+                    { q: "Major sex determination systems?", o: ["a) XY, ZW, environmental", "b) Only XY", "c) Only ZW", "d) None"], c: "a", e: "Varied across species." },
+                    { q: "SRY absent in?", o: ["a) XX male rare", "b) XY female", "c) Normal", "d) Turner"], c: "a", e: "Translocation causes." },
+                    { q: "Drosophila male?", o: ["a) XY but Y not determining", "b) XX", "c) ZW", "d) XO"], c: "a", e: "X ratio key." },
+                    { q: "Environmental sex in?", o: ["a) Alligators", "b) Humans", "c) Mice", "d) Flies"], c: "a", e: "Temperature." },
+                    { q: "Sex-linked traits?", o: ["a) X more than Y", "b) Y more", "c) Equal", "d) Autosomal"], c: "a", e: "X has more genes." },
+                    { q: "Pseudoautosomal regions?", o: ["a) X & Y homologous tips", "b) No homology", "c) Only X", "d) Only Y"], c: "a", e: "Pair during meiosis." },
+                    { q: "Sex determination in bees?", o: ["a) Haplodiploidy", "b) XY", "c) ZW", "d) Temperature"], c: "a", e: "Unfertilized haploid male." },
+                    { q: "Major systems summary?", o: ["a) Genetic & environmental", "b) Only genetic", "c) Only env", "d) No system"], c: "a", e: "Diverse mechanisms." }
+                ]
+            }
+        };
+
+        let timeLeft = 210;
+        const timerEl = document.getElementById('timer');
+        let currentTopic = null;
+        let currentPage = 1;
+        let timerRunning = false;
+        let timerInterval;
+        const totalPages = 20;
+
+        function updateTimer() {
+            if (!timerRunning) return;
+            const min = Math.floor(timeLeft / 60);
+            const sec = timeLeft % 60;
+            timerEl.textContent = `Time Remaining: \( {min.toString().padStart(2,'0')}: \){sec.toString().padStart(2,'0')}`;
+            if (timeLeft <= 0) {
+                timerRunning = false;
+                alert("Time's up! Auto-submitting.");
+                submitQuiz();
+            } else {
+                timeLeft--;
+            }
+        }
+
+        function loadQuestions() {
+            const container = document.getElementById('quizContainer');
+            document.querySelectorAll('.question-page').forEach(el => el.remove());
+            const qs = topics[currentTopic].questions;
+            for (let i = 0; i < totalPages; i++) {
+                const page = document.createElement('div');
+                page.classList.add('question-page');
+                page.id = `page${i+1}`;
+                page.innerHTML = `
+                    <div class="question">
+                        <h3>${i+1}. ${qs[i].q}</h3>
+                        \( {qs[i].o.map((opt, idx) => `<label><input type="radio" name="q \){i+1}" value="${String.fromCharCode(97 + idx)}"> ${opt}</label>`).join('')}
+                    </div>
+                `;
+                container.insertBefore(page, document.querySelector('.navigation'));
+            }
+        }
+
+        function showPage(page) {
+            document.querySelectorAll('.question-page').forEach(p => p.classList.remove('active'));
+            document.getElementById(`page${page}`).classList.add('active');
+            document.getElementById('prevBtn').disabled = page === 1;
+            document.getElementById('nextBtn').disabled = page === totalPages;
+            document.getElementById('submitBtn').style.display = page === totalPages ? 'block' : 'none';
+        }
+
+        document.getElementById('startQuizBtn').addEventListener('click', () => {
+            const name = document.getElementById('nameInput').value.trim();
+            const matric = document.getElementById('matricInput').value.trim();
+            currentTopic = document.getElementById('topicSelect').value;
+            if (!name || !matric || !currentTopic || !topics[currentTopic]) {
+                alert("Please fill name, matric, and choose a topic with questions.");
+                return;
+            }
+            loadQuestions();
+            document.getElementById('mainPage').style.display = 'none';
+            document.getElementById('quizContainer').style.display = 'block';
+            timerEl.style.display = 'block';
+            timeLeft = 210;
+            updateTimer();
+            timerRunning = true;
+            timerInterval = setInterval(updateTimer, 1000);
+            currentPage = 1;
+            showPage(1);
+        });
+
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            if (currentPage > 1) {
+                currentPage--;
+                showPage(currentPage);
+            }
+        });
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            if (currentPage < totalPages) {
+                currentPage++;
+                showPage(currentPage);
+            }
+        });
+
+        function submitQuiz() {
+            if (!confirm("Are you sure you want to submit the quiz? This cannot be undone.")) return;
+            const name = document.getElementById('nameInput').value.trim();
+            const matric = document.getElementById('matricInput').value.trim();
+            clearInterval(timerInterval);
+            timerRunning = false;
+
+            let score = 0;
+            const qs = topics[currentTopic].questions;
+            const correctionsDiv = document.getElementById('corrections');
+            correctionsDiv.innerHTML = '';
+
+            for (let i = 0; i < totalPages; i++) {
+                const selected = document.querySelector(`input[name="q${i+1}"]:checked`);
+                const ans = selected ? selected.value : null;
+                if (ans === qs[i].c) score++;
+
+                const div = document.createElement('div');
+                div.classList.add('correction');
+                div.innerHTML = `
+                    <h4>Question ${i+1}: ${qs[i].q}</h4>
+                    <p>Your answer: ${ans ? ans.toUpperCase() : 'Not answered'} ${ans === qs[i].c ? '<span class="correct">(Correct)</span>' : '<span class="incorrect">(Incorrect)</span>'}</p>
+                    <p>Correct answer: ${qs[i].c.toUpperCase()}</p>
+                    <p>Explanation: ${qs[i].e}</p>
+                `;
+                correctionsDiv.appendChild(div);
+            }
+
+            const percent = ((score / totalPages) * 100).toFixed(1);
+            const passed = score >= 10;
+            document.getElementById('scoreText').innerHTML = `<strong>\( {name} ( \){matric})</strong><br>Topic: ${topics[currentTopic].name}<br>Score: \( {score}/ \){totalPages} (${percent}%)`;
+            document.getElementById('feedback').innerHTML = passed ? '<span class="pass">Congratulations! You PASSED ✓</span>' : '<span class="fail">Better luck next time ✗</span>';
+
+            document.getElementById('quizContainer').style.display = 'none';
+            timerEl.style.display = 'none';
+            document.getElementById('result').style.display = 'block';
+
+            saveScore(name, matric, topics[currentTopic].name, score, totalPages);
+        }
+
+        document.getElementById('submitBtn').addEventListener('click', submitQuiz);
+
+        function getLeaderboard() {
+            return JSON.parse(localStorage.getItem('bio151Leaderboard') || '[]');
+        }
+
+        function saveScore(name, matric, topic, score, total) {
+            let lb = getLeaderboard();
+            lb.push({name, matric, topic, score, total, date: new Date().toLocaleString()});
+            lb.sort((a,b) => b.score - a.score);
+            lb = lb.slice(0, 50);
+            localStorage.setItem('bio151Leaderboard', JSON.stringify(lb));
+            displayLeaderboard();
+        }
+
+        function displayLeaderboard() {
+            const tbody = document.getElementById('leaderboardBody');
+            tbody.innerHTML = '';
+            getLeaderboard().forEach((entry, i) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>\( {i+1}</td><td> \){entry.name}</td><td>\( {entry.matric}</td><td> \){entry.topic}</td><td>\( {entry.score}/ \){entry.total}</td><td>${entry.date}</td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        displayLeaderboard();
+
+        document.getElementById('viewLeaderboardBtn').addEventListener('click', () => {
+            document.getElementById('mainPage').style.display = 'none';
+            document.getElementById('leaderboard').style.display = 'block';
+        });
+
+        document.querySelectorAll('#backToMainBtn, #backToMainBtnLeaderboard').forEach(el => {
+            el.addEventListener('click', () => location.reload());
+        });
+    </script>
+</body>
+</html>
